@@ -19,12 +19,15 @@ import { playSound, startMusic, unlockAudio } from './utils/sounds.js';
 import { HOP_MS, PHASE, PLAYER_IDS, PLAYERS } from './game/constants.js';
 
 // Finds where the current player's dice box is, so the 3D dice can sit on it.
-function useDicePosition(screenRef, slots) {
+function useDicePosition(screenRef, slots, active) {
   const current = useGameStore((s) => s.current);
-  const phase = useGameStore((s) => s.phase);
   const [box, setBox] = useState(null);
 
   useLayoutEffect(() => {
+    if (!active) {
+      setBox(null);
+      return undefined;
+    }
     const measure = () => {
       const slot = slots.current[current];
       if (!slot || !screenRef.current) return setBox(null);
@@ -36,9 +39,9 @@ function useDicePosition(screenRef, slots) {
     const observer = new ResizeObserver(measure);
     observer.observe(screenRef.current);
     return () => observer.disconnect();
-  }, [current, screenRef, slots]);
+  }, [active, current, screenRef, slots]);
 
-  return phase === PHASE.ROLLING ? box : null;
+  return box;
 }
 
 export default function App() {
@@ -58,8 +61,9 @@ export default function App() {
   const [loadProgress, setLoadProgress] = useState(0);
   const [loadLabel, setLoadLabel] = useState('Loading game...');
   const anim = useGameStore((s) => s.anim);
+  const isRolling = useGameStore((s) => s.phase === PHASE.ROLLING);
   const bottomPlayer = useGameStore((s) => s.bottomPlayer);
-  const diceBox = useDicePosition(screenRef, slots);
+  const diceBox = useDicePosition(screenRef, slots, screen === 'game');
 
   const idx = Math.max(0, PLAYER_IDS.indexOf(bottomPlayer));
   const bottomLeft = PLAYER_IDS[idx];
@@ -259,7 +263,10 @@ export default function App() {
             />
 
             {diceBox && (
-              <div className="pointer-events-none absolute z-10" style={diceBox}>
+              <div
+                className={`pointer-events-none absolute z-10 ${isRolling ? 'opacity-100' : 'opacity-0'}`}
+                style={diceBox}
+              >
                 <Dice3D />
               </div>
             )}

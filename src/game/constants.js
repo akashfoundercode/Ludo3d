@@ -40,3 +40,4 @@ export const PASS_MS = 850;
 export const BOT_ROLL_DELAY = 650;
 export const BOT_MOVE_DELAY = 550;
 export const AUTO_MOVE_DELAY = 300;
+export const TURN_TIMEOUT_MS = 30000;

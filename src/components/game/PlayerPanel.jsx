@@ -1,10 +1,10 @@
-import { memo } from 'react';
+import { memo, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import TurnIndicator from './TurnIndicator.jsx';
 import { PIPS } from './Dice3D.jsx';
 import { useDice } from '../../hooks/useDice.js';
 import { seatLabel, useGameStore } from '../../store/gameStore.js';
-import { PHASE, PLAYERS, SEAT_TYPES } from '../../game/constants.js';
+import { PHASE, PLAYERS, SEAT_TYPES, TURN_TIMEOUT_MS } from '../../game/constants.js';
 
 function Pin({ color }) {
   return (
@@ -33,8 +33,22 @@ function FlatDice({ value }) {
   );
 }
 
-function SteppedFrame({ right, active }) {
+const FRAME_PATH =
+  'M2,11 L48,11 L48,9 Q48,2 55,2 L117,2 Q126,2 126,11 L126,67 Q126,76 117,76 L55,76 Q48,76 48,69 L48,67 L2,67 Z';
+
+function SteppedFrame({ right, active, timerKey }) {
   const gradId = right ? 'panelGradR' : 'panelGradL';
+  const pathRef = useRef(null);
+  const [pathLen, setPathLen] = useState(380);
+
+  useLayoutEffect(() => {
+    if (pathRef.current) {
+      setPathLen(Math.ceil(pathRef.current.getTotalLength()));
+    }
+  }, []);
+
+  const showTimer = timerKey !== null;
+
   return (
     <svg
       viewBox="0 0 128 78"
@@ -51,12 +65,33 @@ function SteppedFrame({ right, active }) {
         </linearGradient>
       </defs>
       <path
-        d="M2,11 L48,11 L48,9 Q48,2 55,2 L117,2 Q126,2 126,11 L126,67 Q126,76 117,76 L55,76 Q48,76 48,69 L48,67 L2,67 Z"
+        ref={pathRef}
+        d={FRAME_PATH}
         fill={`url(#${gradId})`}
-        stroke="#ffd426"
+        stroke={showTimer ? '#1e3a8a' : '#ffd426'}
         strokeWidth="3"
         strokeLinejoin="round"
       />
+      {showTimer && (
+        <motion.path
+          key={timerKey}
+          d={FRAME_PATH}
+          fill="none"
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeDasharray={pathLen}
+          initial={{ strokeDashoffset: 0, stroke: '#4ade80' }}
+          animate={{
+            strokeDashoffset: pathLen,
+            stroke: ['#4ade80', '#facc15', '#f97316', '#ef4444'],
+          }}
+          transition={{
+            strokeDashoffset: { duration: TURN_TIMEOUT_MS / 1000, ease: 'linear' },
+            stroke: { duration: TURN_TIMEOUT_MS / 1000, times: [0, 0.55, 0.8, 1], ease: 'linear' },
+          }}
+        />
+      )}
     </svg>
   );
 }
@@ -64,13 +99,17 @@ function SteppedFrame({ right, active }) {
 // diceRef lets the screen place the shared 3D dice over this box.
 function PlayerPanel({ player, diceRef, right: rightProp, laughing = false }) {
   const active = useGameStore((s) => s.current === player && s.phase !== PHASE.OVER);
-  const rolling = useGameStore((s) => s.phase === PHASE.ROLLING);
+  const phase = useGameStore((s) => s.phase);
+  const paused = useGameStore((s) => s.paused);
+  const turnKey = useGameStore((s) => s.turnKey);
+  const rolling = phase === PHASE.ROLLING;
   const type = useGameStore((s) => s.seats[player]);
   const label = useGameStore((s) => seatLabel(s.seats, player));
   const value = useGameStore((s) => s.lastRolls[player]);
   const { canRoll, roll } = useDice(player);
   const { color, corner, name } = PLAYERS[player];
   const right = rightProp ?? corner.endsWith('right');
+  const showTimer = active && !paused && type === SEAT_TYPES.HUMAN && (phase === PHASE.IDLE || phase === PHASE.CHOOSING);
 
   if (type === SEAT_TYPES.OFF) return <div />;
 
@@ -78,7 +117,7 @@ function PlayerPanel({ player, diceRef, right: rightProp, laughing = false }) {
     <div className={`flex items-center gap-2 ${right ? 'flex-row-reverse' : ''}`}>
       <div className="flex flex-col items-center gap-0.5">
         <div className={`relative flex h-[86px] w-[144px] items-center ${right ? 'flex-row-reverse' : ''}`}>
-          <SteppedFrame right={right} active={active} />
+          <SteppedFrame right={right} active={active} timerKey={showTimer ? turnKey : null} />
           <div className="relative z-10 flex h-[62px] w-[54px] items-center justify-center">
             <Pin color={color} />
           </div>
