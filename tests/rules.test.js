@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FINISH, PLAYER_IDS, YARD } from '../src/game/constants.js';
 import { HOME_LANES, SAFE_INDICES, TRACK, progressToCell, trackIndex } from '../src/game/boardPath.js';
-import { createTokens, getValidMoves, nextPlayer } from '../src/game/gameRules.js';
+import { createTokens, earnsExtraTurn, getValidMoves, nextPlayer } from '../src/game/gameRules.js';
 import { applyMove } from '../src/game/movement.js';
 import { chooseBotMove } from '../src/game/botLogic.js';
 import { useGameStore } from '../src/store/gameStore.js';
@@ -65,7 +65,11 @@ test('turns skip empty seats', () => {
   assert.equal(nextPlayer('green', seats), 'blue');
 });
 
-test('extra turn after a six, and rolling is locked mid-turn', () => {
+test('extra turn after a six, capture, or reaching center home, and rolling is locked mid-turn', () => {
+  assert.equal(earnsExtraTurn(3, 1, false), true);
+  assert.equal(earnsExtraTurn(3, 0, true), true);
+  assert.equal(earnsExtraTurn(3, 0, false), false);
+
   const g = () => useGameStore.getState();
   g().newGame(ALL_BOTS);
   assert.equal(g().rollDice(6), true);

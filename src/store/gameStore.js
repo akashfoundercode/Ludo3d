@@ -156,7 +156,7 @@ export const useGameStore = create((set, get) => ({
       });
       return;
     }
-    get().endTurn(earnsExtraTurn(s.dice, s.anim?.captured.length ?? 0));
+    get().endTurn(earnsExtraTurn(s.dice, s.anim?.captured.length ?? 0, Boolean(s.anim?.finished)));
   },
 
   finishPass() {

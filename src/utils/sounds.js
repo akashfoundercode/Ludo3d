@@ -24,7 +24,18 @@ const cache = {};
 let bgm = null;
 let musicEnabled = true;
 
+export function unlockAudio() {
+  try {
+    if (Howler.ctx && Howler.ctx.state === 'suspended') {
+      Howler.ctx.resume().catch(() => {});
+    }
+  } catch {
+    // Ignore if AudioContext is not ready yet.
+  }
+}
+
 export function playSound(name) {
+  unlockAudio();
   cache[name] ??= new Howl({
     src: [files[name]],
     format: [formats[name]],
@@ -35,6 +46,7 @@ export function playSound(name) {
 
 export function startMusic() {
   if (!musicEnabled) return;
+  unlockAudio();
   bgm ??= new Howl({
     src: [bgmFile],
     format: ['mp3'],

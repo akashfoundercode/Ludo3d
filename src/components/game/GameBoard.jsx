@@ -1,5 +1,5 @@
-import { memo, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { memo, useCallback, useLayoutEffect, useMemo } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import BoardCells from './BoardCell.jsx';
@@ -128,17 +128,7 @@ function Tokens() {
   ));
 }
 
-function ReadySignal({ onReady }) {
-  const fired = useRef(false);
-  useFrame(() => {
-    if (fired.current) return;
-    fired.current = true;
-    onReady?.();
-  });
-  return null;
-}
-
-function GameBoard({ onReady }) {
+function GameBoard() {
   const highQuality = useGameStore((s) => s.highQuality);
   const bottomPlayer = useGameStore((s) => s.bottomPlayer);
   const angle = BOARD_ANGLE[bottomPlayer] ?? 0;
@@ -153,7 +143,6 @@ function GameBoard({ onReady }) {
       fallback={<p className="p-6 text-center">This device could not start 3D graphics (WebGL).</p>}
     >
       <CameraRig />
-      <ReadySignal onReady={onReady} />
       <group rotation={[0, angle, 0]}>
         <Scenery highQuality={highQuality} />
         <Homes />

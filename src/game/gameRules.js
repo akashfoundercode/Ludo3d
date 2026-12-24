@@ -48,7 +48,7 @@ export function nextPlayer(current, seats) {
   return current;
 }
 
-// A six or a capture earns another turn.
-export function earnsExtraTurn(dice, capturedCount) {
-  return dice === 6 || capturedCount > 0;
+// A six, a capture, or reaching center home earns another turn.
+export function earnsExtraTurn(dice, capturedCount, finished = false) {
+  return dice === 6 || capturedCount > 0 || finished;
 }

@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import TurnIndicator from './TurnIndicator.jsx';
 import { PIPS } from './Dice3D.jsx';
 import { useDice } from '../../hooks/useDice.js';
@@ -62,7 +62,7 @@ function SteppedFrame({ right, active }) {
 }
 
 // diceRef lets the screen place the shared 3D dice over this box.
-function PlayerPanel({ player, diceRef, right: rightProp }) {
+function PlayerPanel({ player, diceRef, right: rightProp, laughing = false }) {
   const active = useGameStore((s) => s.current === player && s.phase !== PHASE.OVER);
   const rolling = useGameStore((s) => s.phase === PHASE.ROLLING);
   const type = useGameStore((s) => s.seats[player]);
@@ -99,6 +99,19 @@ function PlayerPanel({ player, diceRef, right: rightProp }) {
         </span>
       </div>
       {active && <TurnIndicator pointLeft={!right} />}
+      <AnimatePresence>
+        {laughing && (
+          <motion.div
+            initial={{ scale: 0, opacity: 0 }}
+            animate={{ scale: [0, 1.3, 1, 1.15, 1], rotate: [0, -12, 12, -8, 0], opacity: 1 }}
+            exit={{ scale: 0.4, opacity: 0 }}
+            transition={{ duration: 0.45 }}
+            className="pointer-events-none flex items-center justify-center rounded-2xl border-2 border-[#f2c94c] bg-[#0f2962]/90 px-2 py-1 shadow-lg"
+          >
+            <span className="text-3xl leading-none" role="img" aria-label="Laughing">😂</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

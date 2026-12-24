@@ -13,9 +13,9 @@ import WinnerModal from './components/ui/WinnerModal.jsx';
 import { useGame } from './hooks/useGame.js';
 import { useBot } from './hooks/useBot.js';
 import { useSounds } from './hooks/useSounds.js';
-import { seatLabel, useGameStore } from './store/gameStore.js';
+import { useGameStore } from './store/gameStore.js';
 import { preloadAllAssets } from './utils/preloadAssets.js';
-import { playSound, startMusic } from './utils/sounds.js';
+import { playSound, startMusic, unlockAudio } from './utils/sounds.js';
 import { HOP_MS, PHASE, PLAYER_IDS, PLAYERS } from './game/constants.js';
 
 // Finds where the current player's dice box is, so the 3D dice can sit on it.
@@ -55,7 +55,6 @@ export default function App() {
   const [homeBurst, setHomeBurst] = useState(null);
   const [isFullscreen, setFullscreen] = useState(false);
   const [appReady, setAppReady] = useState(false);
-  const [boardReady, setBoardReady] = useState(true);
   const [loadProgress, setLoadProgress] = useState(0);
   const [loadLabel, setLoadLabel] = useState('Loading game...');
   const anim = useGameStore((s) => s.anim);
@@ -72,9 +71,8 @@ export default function App() {
 
   // Pause bots while loading, in lobby, or while a dialog is open.
   useEffect(() => {
-    const isLoading = !appReady || (screen === 'game' && !boardReady);
-    useGameStore.getState().setOption('paused', isLoading || screen !== 'game' || panel !== null);
-  }, [appReady, boardReady, screen, panel]);
+    useGameStore.getState().setOption('paused', !appReady || screen !== 'game' || panel !== null);
+  }, [appReady, screen, panel]);
 
   useEffect(() => {
     let cancelled = false;
@@ -96,16 +94,17 @@ export default function App() {
   useEffect(() => {
     if (!anim?.finished) return undefined;
     const delay = Math.max(0, (anim.cells.length - 1) * HOP_MS);
-    let hideTimer;
     const showTimer = setTimeout(() => {
       setHomeBurst({ id: anim.id, color: PLAYERS[anim.attacker]?.color || '#ffd94a' });
-      hideTimer = setTimeout(() => setHomeBurst(null), 1300);
     }, delay);
-    return () => {
-      clearTimeout(showTimer);
-      clearTimeout(hideTimer);
-    };
+    return () => clearTimeout(showTimer);
   }, [anim]);
+
+  useEffect(() => {
+    if (!homeBurst) return undefined;
+    const hideTimer = setTimeout(() => setHomeBurst(null), 1300);
+    return () => clearTimeout(hideTimer);
+  }, [homeBurst]);
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -114,58 +113,38 @@ export default function App() {
   }, [notice]);
 
   useEffect(() => {
-    if (!anim?.finished) return undefined;
-    const delay = Math.max(0, (anim.cells.length - 1) * HOP_MS);
-    let hideTimer;
-    const showTimer = setTimeout(() => {
-      setHomeBurst({ id: anim.id, color: PLAYERS[anim.attacker]?.color || '#ffd94a' });
-      hideTimer = setTimeout(() => setHomeBurst(null), 1300);
-    }, delay);
-    return () => {
-      clearTimeout(showTimer);
-      clearTimeout(hideTimer);
-    };
-  }, [anim]);
-
-  useEffect(() => {
     if (!anim?.captured?.length) return undefined;
     const delay = anim.captured[0].delay ?? 0;
-    let hideTimer;
     const showTimer = setTimeout(() => {
-      const { seats } = useGameStore.getState();
-      setLaugh({ id: anim.id, player: anim.attacker, label: seatLabel(seats, anim.attacker) });
-      hideTimer = setTimeout(() => setLaugh(null), 1600);
+      setLaugh({ id: anim.id, player: anim.attacker });
     }, delay);
-    return () => {
-      clearTimeout(showTimer);
-      clearTimeout(hideTimer);
-    };
+    return () => clearTimeout(showTimer);
   }, [anim]);
 
   useEffect(() => {
-    if (!anim?.finished) return undefined;
-    const delay = Math.max(0, (anim.cells.length - 1) * HOP_MS);
-    let hideTimer;
-    const showTimer = setTimeout(() => {
-      setHomeBurst({ id: anim.id, color: PLAYERS[anim.attacker]?.color || '#ffd94a' });
-      hideTimer = setTimeout(() => setHomeBurst(null), 1300);
-    }, delay);
-    return () => {
-      clearTimeout(showTimer);
-      clearTimeout(hideTimer);
-    };
-  }, [anim]);
+    if (!laugh) return undefined;
+    const hideTimer = setTimeout(() => setLaugh(null), 1600);
+    return () => clearTimeout(hideTimer);
+  }, [laugh]);
 
   useEffect(() => {
     const change = () => setFullscreen(Boolean(document.fullscreenElement));
-    const click = (e) => {
+    const unlock = () => {
+      unlockAudio();
       startMusic();
+    };
+    const click = (e) => {
+      unlock();
       if (e.target.closest('button') && !e.target.closest('[aria-label*="dice"]')) playSound('click');
     };
     document.addEventListener('fullscreenchange', change);
+    document.addEventListener('touchstart', unlock, { passive: true });
+    document.addEventListener('pointerdown', unlock, { passive: true });
     document.addEventListener('click', click);
     return () => {
       document.removeEventListener('fullscreenchange', change);
+      document.removeEventListener('touchstart', unlock);
+      document.removeEventListener('pointerdown', unlock);
       document.removeEventListener('click', click);
     };
   }, []);
@@ -187,32 +166,15 @@ export default function App() {
   const startFromLobby = (seats, starter) => {
     useGameStore.getState().newGame(seats, starter);
     setPanel(null);
-    setLoadProgress(65);
-    setLoadLabel('Preparing 3D board...');
-    setBoardReady(false);
     setScreen('game');
   };
 
-  const handleBoardReady = useCallback(() => {
-    setLoadProgress(100);
-    setLoadLabel('Ready!');
-    setTimeout(() => setBoardReady(true), 180);
-  }, []);
-
-  // Safety fallback in case WebGL context fails to start.
-  useEffect(() => {
-    if (boardReady) return undefined;
-    const timer = setTimeout(() => setBoardReady(true), 4000);
-    return () => clearTimeout(timer);
-  }, [boardReady]);
-
   const goToLobby = () => {
     setPanel(null);
-    setBoardReady(true);
     setScreen('lobby');
   };
 
-  const showLoader = !appReady || (screen === 'game' && !boardReady);
+  const showLoader = !appReady;
 
   return (
     <main className="flex h-[100dvh] w-full justify-center bg-black">
@@ -234,13 +196,13 @@ export default function App() {
 
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center" style={{ containerType: 'size' }}>
               <div className="flex w-full items-end justify-between px-2 pb-0.5">
-                <PlayerPanel player={topLeft} right={false} diceRef={slotRef(topLeft)} />
-                <PlayerPanel player={topRight} right={true} diceRef={slotRef(topRight)} />
+                <PlayerPanel player={topLeft} right={false} diceRef={slotRef(topLeft)} laughing={laugh?.player === topLeft} />
+                <PlayerPanel player={topRight} right={true} diceRef={slotRef(topRight)} laughing={laugh?.player === topRight} />
               </div>
               {/* Square board: as wide as the mobile frame, but never taller than the space left */}
               <div className="relative aspect-square shrink-0" style={{ width: 'min(100cqw, calc(100cqh - 178px))' }}>
                 <div className="absolute inset-x-0 -top-4 bottom-0">
-                  <GameBoard onReady={handleBoardReady} />
+                  <GameBoard />
                 </div>
                 <AnimatePresence>
                   {homeBurst && (
@@ -283,8 +245,8 @@ export default function App() {
                 </AnimatePresence>
               </div>
               <div className="flex w-full items-start justify-between px-2 pt-1">
-                <PlayerPanel player={bottomLeft} right={false} diceRef={slotRef(bottomLeft)} />
-                <PlayerPanel player={bottomRight} right={true} diceRef={slotRef(bottomRight)} />
+                <PlayerPanel player={bottomLeft} right={false} diceRef={slotRef(bottomLeft)} laughing={laugh?.player === bottomLeft} />
+                <PlayerPanel player={bottomRight} right={true} diceRef={slotRef(bottomRight)} laughing={laugh?.player === bottomRight} />
               </div>
             </div>
 
@@ -303,29 +265,6 @@ export default function App() {
             )}
           </>
         )}
-
-        <AnimatePresence>
-          {laugh && (
-            <motion.div
-              key={laugh.id}
-              initial={{ scale: 0, opacity: 0, y: 20 }}
-              animate={{ scale: [0, 1.35, 1, 1.15, 1], rotate: [0, -12, 12, -8, 0], opacity: 1, y: 0 }}
-              exit={{ scale: 0.5, opacity: 0, y: -20 }}
-              transition={{ duration: 0.55 }}
-              className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center"
-            >
-              <div className="flex flex-col items-center rounded-3xl border-[3px] border-[#f2c94c] bg-[#0f2962]/90 px-5 py-3 shadow-2xl">
-                <span className="text-6xl leading-none" role="img" aria-label="Laughing">😂</span>
-                <span
-                  className="label-outline mt-1 text-sm font-black"
-                  style={{ color: PLAYERS[laugh.player]?.color || '#ffe066' }}
-                >
-                  {laugh.label}!
-                </span>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         <AnimatePresence>
           {notice && (
