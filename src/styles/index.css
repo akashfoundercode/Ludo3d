@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #000;
+}
+
+body {
+  font-family: 'Trebuchet MS', system-ui, sans-serif;
+  color: white;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.game-bg {
+  background: #0f2352;
+}
+
+.game-bg::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  background: url('../assets/images/bg.png') center / cover no-repeat;
+  filter: blur(1px);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.game-bg > * {
+  z-index: 1;
+}
+
+.gold-btn {
+  background: linear-gradient(#3f7be0, #173a86);
+  border: 3px solid #f2c94c;
+  box-shadow: 0 0 10px rgb(242 201 76 / 0.45), inset 0 2px 3px rgb(255 255 255 / 0.35);
+  color: #ffe27a;
+}
+
+.label-outline {
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 2px 3px #000;
+}
+
+/* Portrait game: ask phones held sideways to rotate. */
+.rotate-hint { display: none; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .rotate-hint { display: flex; }
+}

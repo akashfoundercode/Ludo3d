@@ -1,0 +1,59 @@
+import { Howl, Howler } from 'howler';
+import roll from '../assets/sounds/audio/roll_the_dice.mp3';
+import move from '../assets/sounds/audio/pawn_move.mp3';
+import click from '../assets/sounds/audio/buttonsound.mp3';
+import enter from '../assets/sounds/audio/move.wav';
+import capture from '../assets/sounds/audio/laugh.mp3';
+import safe from '../assets/sounds/audio/stop_sound.mp3';
+import home from '../assets/sounds/audio/home_sound.mp3';
+import win from '../assets/sounds/win.wav';
+import bgmFile from '../assets/sounds/audio/ludu_king_music.mp3';
+
+const files = { roll, move, click, enter, capture, safe, home, win };
+const formats = {
+  roll: 'mp3',
+  move: 'mp3',
+  click: 'mp3',
+  enter: 'wav',
+  capture: 'mp3',
+  safe: 'mp3',
+  home: 'mp3',
+  win: 'wav',
+};
+const cache = {};
+let bgm = null;
+let musicEnabled = true;
+
+export function playSound(name) {
+  cache[name] ??= new Howl({
+    src: [files[name]],
+    format: [formats[name]],
+    volume: name === 'move' ? 0.85 : 0.7,
+  });
+  cache[name].play();
+}
+
+export function startMusic() {
+  if (!musicEnabled) return;
+  bgm ??= new Howl({
+    src: [bgmFile],
+    format: ['mp3'],
+    loop: true,
+    volume: 0.22,
+  });
+  if (!bgm.playing()) bgm.play();
+}
+
+export function setMusicEnabled(enabled) {
+  musicEnabled = enabled;
+  if (!bgm) return;
+  if (enabled) {
+    if (!bgm.playing()) bgm.play();
+  } else {
+    bgm.pause();
+  }
+}
+
+export function setMuted(muted) {
+  Howler.mute(muted);
+}
