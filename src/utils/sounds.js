@@ -57,3 +57,44 @@ export function setMusicEnabled(enabled) {
 export function setMuted(muted) {
   Howler.mute(muted);
 }
+
+export const SOUND_COUNT = Object.keys(files).length + 1;
+
+function waitForHowl(howl) {
+  if (howl.state() === 'loaded') return Promise.resolve();
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(finish, 6000);
+    howl.once('load', finish);
+    howl.once('loaderror', finish);
+  });
+}
+
+export async function preloadSounds(onItemDone) {
+  const tasks = Object.keys(files).map((name) => {
+    cache[name] ??= new Howl({
+      src: [files[name]],
+      format: [formats[name]],
+      volume: name === 'move' ? 0.85 : 0.7,
+      preload: true,
+    });
+    return waitForHowl(cache[name]).then(() => onItemDone?.());
+  });
+
+  bgm ??= new Howl({
+    src: [bgmFile],
+    format: ['mp3'],
+    loop: true,
+    volume: 0.22,
+    preload: true,
+  });
+  tasks.push(waitForHowl(bgm).then(() => onItemDone?.()));
+
+  await Promise.all(tasks);
+}

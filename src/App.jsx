@@ -7,12 +7,14 @@ import PlayerPanel from './components/game/PlayerPanel.jsx';
 import GameHeader from './components/ui/GameHeader.jsx';
 import GameControls from './components/ui/GameControls.jsx';
 import GameSettings from './components/ui/GameSettings.jsx';
+import GameLoader from './components/ui/GameLoader.jsx';
 import LobbyScreen from './components/ui/LobbyScreen.jsx';
 import WinnerModal from './components/ui/WinnerModal.jsx';
 import { useGame } from './hooks/useGame.js';
 import { useBot } from './hooks/useBot.js';
 import { useSounds } from './hooks/useSounds.js';
 import { seatLabel, useGameStore } from './store/gameStore.js';
+import { preloadAllAssets } from './utils/preloadAssets.js';
 import { playSound, startMusic } from './utils/sounds.js';
 import { HOP_MS, PHASE, PLAYER_IDS, PLAYERS } from './game/constants.js';
 
@@ -52,6 +54,10 @@ export default function App() {
   const [laugh, setLaugh] = useState(null);
   const [homeBurst, setHomeBurst] = useState(null);
   const [isFullscreen, setFullscreen] = useState(false);
+  const [appReady, setAppReady] = useState(false);
+  const [boardReady, setBoardReady] = useState(true);
+  const [loadProgress, setLoadProgress] = useState(0);
+  const [loadLabel, setLoadLabel] = useState('Loading game...');
   const anim = useGameStore((s) => s.anim);
   const bottomPlayer = useGameStore((s) => s.bottomPlayer);
   const diceBox = useDicePosition(screenRef, slots);
@@ -64,8 +70,28 @@ export default function App() {
 
   const slotRef = useCallback((player) => (node) => { slots.current[player] = node; }, []);
 
-  // Pause bots while in lobby or while a dialog is open.
-  useEffect(() => useGameStore.getState().setOption('paused', screen !== 'game' || panel !== null), [screen, panel]);
+  // Pause bots while loading, in lobby, or while a dialog is open.
+  useEffect(() => {
+    const isLoading = !appReady || (screen === 'game' && !boardReady);
+    useGameStore.getState().setOption('paused', isLoading || screen !== 'game' || panel !== null);
+  }, [appReady, boardReady, screen, panel]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let doneTimer;
+    preloadAllAssets((pct, label) => {
+      if (cancelled) return;
+      setLoadProgress(pct);
+      setLoadLabel(label);
+    }).then(() => {
+      if (cancelled) return;
+      doneTimer = setTimeout(() => setAppReady(true), 250);
+    });
+    return () => {
+      cancelled = true;
+      clearTimeout(doneTimer);
+    };
+  }, []);
 
   useEffect(() => {
     if (!anim?.finished) return undefined;
@@ -161,13 +187,32 @@ export default function App() {
   const startFromLobby = (seats, starter) => {
     useGameStore.getState().newGame(seats, starter);
     setPanel(null);
+    setLoadProgress(65);
+    setLoadLabel('Preparing 3D board...');
+    setBoardReady(false);
     setScreen('game');
   };
 
+  const handleBoardReady = useCallback(() => {
+    setLoadProgress(100);
+    setLoadLabel('Ready!');
+    setTimeout(() => setBoardReady(true), 180);
+  }, []);
+
+  // Safety fallback in case WebGL context fails to start.
+  useEffect(() => {
+    if (boardReady) return undefined;
+    const timer = setTimeout(() => setBoardReady(true), 4000);
+    return () => clearTimeout(timer);
+  }, [boardReady]);
+
   const goToLobby = () => {
     setPanel(null);
+    setBoardReady(true);
     setScreen('lobby');
   };
+
+  const showLoader = !appReady || (screen === 'game' && !boardReady);
 
   return (
     <main className="flex h-[100dvh] w-full justify-center bg-black">
@@ -195,7 +240,7 @@ export default function App() {
               {/* Square board: as wide as the mobile frame, but never taller than the space left */}
               <div className="relative aspect-square shrink-0" style={{ width: 'min(100cqw, calc(100cqh - 178px))' }}>
                 <div className="absolute inset-x-0 -top-4 bottom-0">
-                  <GameBoard />
+                  <GameBoard onReady={handleBoardReady} />
                 </div>
                 <AnimatePresence>
                   {homeBurst && (
@@ -289,6 +334,10 @@ export default function App() {
               {notice}
             </motion.p>
           )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {showLoader && <GameLoader progress={loadProgress} label={loadLabel} />}
         </AnimatePresence>
       </div>
 
