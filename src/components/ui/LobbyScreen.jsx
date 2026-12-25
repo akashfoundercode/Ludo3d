@@ -6,14 +6,14 @@ import {
 import { useGameStore } from '../../store/gameStore.js';
 import { PLAYER_IDS, PLAYERS, SEAT_TYPES } from '../../game/constants.js';
 import { loadSetting, saveSetting } from '../../utils/helpers.js';
-import ludoLogo from '../../assets/images/Glossy 3D Ludo Board Game Logo.png';
-import onlineBtnImg from '../../assets/images/Glossy Online Multiplayer Button.png';
-import passBtnImg from '../../assets/images/Person to Person Versus Banner.png';
-import computerBtnImg from '../../assets/images/VS Computer Game Banner (1).png';
-import pedestalImg from '../../assets/images/Glossy Blue Gold Game Button Pedestal.png';
-import playerBadgeImg from '../../assets/images/player.png';
-import walletBadgeImg from '../../assets/images/Glossy Gold Coin Wallet UI Badge.png';
-import settingsBtnImg from '../../assets/images/Glossy Blue Settings Gear Button.png';
+import ludoLogo from '../../assets/images/Glossy 3D Ludo Board Game Logo.webp';
+import onlineBtnImg from '../../assets/images/Glossy Online Multiplayer Button.webp';
+import passBtnImg from '../../assets/images/Person to Person Versus Banner.webp';
+import computerBtnImg from '../../assets/images/VS Computer Game Banner (1).webp';
+import pedestalImg from '../../assets/images/Glossy Blue Gold Game Button Pedestal.webp';
+import playerBadgeImg from '../../assets/images/player.webp';
+import walletBadgeImg from '../../assets/images/Glossy Gold Coin Wallet UI Badge.webp';
+import settingsBtnImg from '../../assets/images/Glossy Blue Settings Gear Button.webp';
 
 // Opposite corner pairs for 2-player matches: Red<->Yellow, Green<->Blue
 const OPPOSITE = { red: 'yellow', yellow: 'red', green: 'blue', blue: 'green' };
@@ -164,18 +164,18 @@ export default function LobbyScreen({ onStartGame, onSettings, onNotice }) {
     <div className="relative flex h-full w-full flex-col justify-between overflow-hidden">
       <SparkleField />
       {/* Top Bar */}
-      <div className="relative z-20 h-[110px] shrink-0 px-3">
-        <div className="-mt-4 flex items-center justify-between gap-2">
+      <div className="relative z-20 shrink-0 px-6 pt-2">
+        <div className="-mt-3 flex items-center justify-between gap-4">
           {/* Left: Player Badge Image */}
           <motion.button
             type="button"
             whileTap={{ scale: 0.96 }}
             onClick={openProfile}
             aria-label="Player Profile"
-            className="relative w-56 shrink-0 focus:outline-none"
+            className="relative w-[49%] max-w-[430px] shrink-0 focus:outline-none"
           >
             <img src={playerBadgeImg} alt="Player" draggable={false} className="h-auto w-full object-contain drop-shadow-lg select-none" />
-            <span className="label-outline absolute top-1/2 right-[8%] left-[38%] -translate-y-1/2 truncate text-center text-base font-black text-white">
+            <span className="label-outline absolute top-1/2 right-[8%] left-[38%] -translate-y-1/2 truncate text-center text-[28px] font-black text-white">
               {playerName}
             </span>
           </motion.button>
@@ -186,24 +186,24 @@ export default function LobbyScreen({ onStartGame, onSettings, onNotice }) {
             whileTap={{ scale: 0.96 }}
             onClick={() => setModal('wallet')}
             aria-label="Wallet"
-            className="relative w-48 shrink-0 focus:outline-none"
+            className="relative w-[43%] max-w-[370px] shrink-0 focus:outline-none"
           >
             <img src={walletBadgeImg} alt="Wallet" draggable={false} className="h-auto w-full object-contain drop-shadow-lg select-none" />
-            <span className="label-outline absolute top-[48%] right-[25%] left-[32%] -translate-y-1/2 truncate text-center text-base font-black text-white">
+            <span className="label-outline absolute top-[48%] right-[25%] left-[32%] -translate-y-1/2 truncate text-center text-[28px] font-black text-white">
               {coins.toLocaleString()}
             </span>
           </motion.button>
         </div>
 
         {/* Settings Image below Player */}
-        <div className="-mt-5 flex items-center">
+        <div className="-mt-7 flex items-center">
           <motion.button
             type="button"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.92 }}
             onClick={onSettings}
             aria-label="Settings"
-            className="w-[68px] focus:outline-none"
+            className="w-[132px] focus:outline-none"
           >
             <img src={settingsBtnImg} alt="Settings" draggable={false} className="h-auto w-full object-contain drop-shadow-lg select-none" />
           </motion.button>
@@ -211,17 +211,17 @@ export default function LobbyScreen({ onStartGame, onSettings, onNotice }) {
       </div>
 
       {/* Center Hero Logo + 3 Mode Banners */}
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1 px-4 pb-6">
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-6 pb-10">
         <motion.img
           src={ludoLogo}
           alt="3D Ludo"
           draggable={false}
-          animate={{ y: [0, -5, 0] }}
+          animate={{ y: [0, -8, 0] }}
           transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
-          className="max-h-[44%] w-[98%] max-w-[490px] -translate-y-7 scale-[1.12] object-contain drop-shadow-[0_10px_22px_rgba(0,0,0,0.65)] select-none"
+          className="max-h-[44%] w-[98%] max-w-[820px] -translate-y-8 scale-[1.1] object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.65)] select-none"
         />
 
-        <div className="flex w-[92%] max-w-[390px] flex-col items-center -space-y-2">
+        <div className="flex w-[92%] max-w-[740px] flex-col items-center -space-y-4">
           <motion.button
             type="button"
             whileHover={{ scale: 1.03 }}
@@ -231,9 +231,9 @@ export default function LobbyScreen({ onStartGame, onSettings, onNotice }) {
               setOnlineView('menu');
             }}
             aria-label="Online Multiplayer"
-            className="w-full overflow-hidden rounded-2xl focus:outline-none"
+            className="w-full overflow-hidden rounded-3xl focus:outline-none"
           >
-            <img src={onlineBtnImg} alt="Online Multiplayer" draggable={false} className="h-auto w-full object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.55)]" />
+            <img src={onlineBtnImg} alt="Online Multiplayer" draggable={false} className="h-auto w-full object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.55)]" />
           </motion.button>
 
           <motion.button
@@ -242,9 +242,9 @@ export default function LobbyScreen({ onStartGame, onSettings, onNotice }) {
             whileTap={{ scale: 0.96 }}
             onClick={() => openSetup('pass')}
             aria-label="Person to Person"
-            className="w-full overflow-hidden rounded-2xl focus:outline-none"
+            className="w-full overflow-hidden rounded-3xl focus:outline-none"
           >
-            <img src={passBtnImg} alt="Person to Person" draggable={false} className="h-auto w-full object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.55)]" />
+            <img src={passBtnImg} alt="Person to Person" draggable={false} className="h-auto w-full object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.55)]" />
           </motion.button>
 
           <motion.button
@@ -253,9 +253,9 @@ export default function LobbyScreen({ onStartGame, onSettings, onNotice }) {
             whileTap={{ scale: 0.96 }}
             onClick={() => openSetup('computer')}
             aria-label="VS Computer"
-            className="relative z-10 w-full overflow-hidden rounded-2xl focus:outline-none"
+            className="relative z-10 w-full overflow-hidden rounded-3xl focus:outline-none"
           >
-            <img src={computerBtnImg} alt="VS Computer" draggable={false} className="h-auto w-full object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.55)]" />
+            <img src={computerBtnImg} alt="VS Computer" draggable={false} className="h-auto w-full object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.55)]" />
           </motion.button>
 
           <img
@@ -263,7 +263,7 @@ export default function LobbyScreen({ onStartGame, onSettings, onNotice }) {
             alt=""
             aria-hidden="true"
             draggable={false}
-            className="pointer-events-none relative z-0 -mt-28 -mb-20 w-[95%] max-w-[380px] object-contain select-none"
+            className="pointer-events-none relative z-0 -mt-52 -mb-36 w-[95%] max-w-[720px] object-contain select-none"
           />
         </div>
       </div>
@@ -283,7 +283,7 @@ export default function LobbyScreen({ onStartGame, onSettings, onNotice }) {
               initial={{ scale: 0.86, y: 18 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.86, y: 18 }}
-              className="w-full max-w-[360px]"
+              className="w-full max-w-[360px] scale-[1.55]"
             >
               <div className="rounded-2xl bg-gradient-to-b from-[#fff6b3] via-[#f2c94c] to-[#a86d06] p-[7px] shadow-[0_18px_45px_rgba(0,0,0,0.9),0_0_30px_rgba(255,217,74,0.55),inset_0_2px_4px_rgba(255,255,255,0.95)]">
                 <div className="rounded-[10px] border-2 border-[#6e4200]/70 bg-[radial-gradient(circle_at_50%_22%,#2159bd,#06163d)] p-5 text-white shadow-[inset_0_4px_20px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.25)]">
@@ -366,7 +366,7 @@ export default function LobbyScreen({ onStartGame, onSettings, onNotice }) {
               initial={{ scale: 0.86, y: 18 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.86, y: 18 }}
-              className="w-full max-w-[360px]"
+              className="w-full max-w-[360px] scale-[1.55]"
             >
               <div className="rounded-2xl bg-gradient-to-b from-[#fff6b3] via-[#f2c94c] to-[#a86d06] p-[7px] shadow-[0_18px_45px_rgba(0,0,0,0.9),0_0_30px_rgba(255,217,74,0.55),inset_0_2px_4px_rgba(255,255,255,0.95)]">
                 <div className="rounded-[10px] border-2 border-[#6e4200]/70 bg-[radial-gradient(circle_at_50%_22%,#2159bd,#06163d)] p-5 text-white shadow-[inset_0_4px_20px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.25)]">
@@ -440,7 +440,7 @@ export default function LobbyScreen({ onStartGame, onSettings, onNotice }) {
               initial={{ scale: 0.86, y: 18 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.86, y: 18 }}
-              className="w-full max-w-[360px]"
+              className="w-full max-w-[360px] scale-[1.55]"
             >
               <div className="rounded-2xl bg-gradient-to-b from-[#fff6b3] via-[#f2c94c] to-[#a86d06] p-[7px] shadow-[0_18px_45px_rgba(0,0,0,0.9),0_0_30px_rgba(255,217,74,0.55),inset_0_2px_4px_rgba(255,255,255,0.95)]">
                 <div className="rounded-[10px] border-2 border-[#6e4200]/70 bg-[radial-gradient(circle_at_50%_22%,#2159bd,#06163d)] p-5 text-white shadow-[inset_0_4px_20px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.25)]">
@@ -623,7 +623,7 @@ export default function LobbyScreen({ onStartGame, onSettings, onNotice }) {
               initial={{ scale: 0.86, y: 18 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.86, y: 18 }}
-              className="w-full max-w-[360px]"
+              className="w-full max-w-[360px] scale-[1.55]"
             >
               {/* 3D Thick Shiny Gold-Bordered Blue Box */}
               <div className="rounded-2xl bg-gradient-to-b from-[#fff6b3] via-[#f2c94c] to-[#a86d06] p-[7px] shadow-[0_18px_45px_rgba(0,0,0,0.9),0_0_30px_rgba(255,217,74,0.55),inset_0_2px_4px_rgba(255,255,255,0.95)]">

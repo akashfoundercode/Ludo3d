@@ -25,7 +25,7 @@ body {
   content: '';
   position: absolute;
   inset: -8px;
-  background: url('../assets/images/bg.png') center / cover no-repeat;
+  background: url('../assets/images/bg.webp') center / cover no-repeat;
   filter: blur(1px);
   z-index: 0;
   pointer-events: none;
@@ -51,3 +51,9 @@ body {
 @media (orientation: landscape) and (max-height: 500px) {
   .rotate-hint { display: flex; }
 }
+
+/* Movable pawn: gentle hop and pulsing ring. */
+.pawn-hop { animation: pawn-hop 0.7s ease-in-out infinite; }
+.pawn-ring { animation: pawn-ring 0.9s ease-in-out infinite; }
+@keyframes pawn-hop { 50% { transform: translateY(-10px); } }
+@keyframes pawn-ring { 50% { opacity: 0.25; } }

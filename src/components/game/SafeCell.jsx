@@ -15,21 +15,23 @@ function starPath(path, outer, inner) {
   return path;
 }
 
-function starShape() {
-  const shape = starPath(new THREE.Shape(), 0.42, 0.19);
-  shape.holes.push(starPath(new THREE.Path(), 0.31, 0.14));
-  return shape;
-}
+const EXTRUDE_OUTLINE = { depth: 0.02, bevelEnabled: false };
+const EXTRUDE_FILL = { depth: 0.026, bevelEnabled: false };
 
-const EXTRUDE = { depth: 0.03, bevelEnabled: false };
-
-function SafeCellBase({ x, z, color = '#1e293b' }) {
-  const shape = useMemo(starShape, []);
+function SafeCellBase({ x, z }) {
+  const outlineShape = useMemo(() => starPath(new THREE.Shape(), 0.41, 0.19), []);
+  const fillShape = useMemo(() => starPath(new THREE.Shape(), 0.34, 0.155), []);
   return (
-    <mesh position={[x, SURFACE_Y, z]} rotation={[-Math.PI / 2, 0, 0]}>
-      <extrudeGeometry args={[shape, EXTRUDE]} />
-      <meshBasicMaterial color={color} toneMapped={false} />
-    </mesh>
+    <group position={[x, SURFACE_Y, z]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh>
+        <extrudeGeometry args={[outlineShape, EXTRUDE_OUTLINE]} />
+        <meshBasicMaterial color="#475569" toneMapped={false} />
+      </mesh>
+      <mesh position={[0, 0, 0.004]}>
+        <extrudeGeometry args={[fillShape, EXTRUDE_FILL]} />
+        <meshBasicMaterial color="#e2e8f0" toneMapped={false} />
+      </mesh>
+    </group>
   );
 }
 
@@ -47,7 +49,7 @@ function EntryArrowBase({ x, z, dir, color }) {
   const angle = Math.atan2(-dir[1], dir[0]);
   return (
     <mesh position={[x, SURFACE_Y, z]} rotation={[-Math.PI / 2, 0, angle]}>
-      <extrudeGeometry args={[shape, EXTRUDE]} />
+      <extrudeGeometry args={[shape, EXTRUDE_FILL]} />
       <meshBasicMaterial color={color} toneMapped={false} />
     </mesh>
   );

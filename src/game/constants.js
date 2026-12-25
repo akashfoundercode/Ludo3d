@@ -2,10 +2,10 @@
 export const PLAYER_IDS = ['red', 'green', 'yellow', 'blue'];
 
 export const PLAYERS = {
-  red: { name: 'Red', color: '#e82b24', pawn: '#c81812', dark: '#9e110d', corner: 'top-left' },
-  green: { name: 'Green', color: '#2f8024', pawn: '#1f6116', dark: '#174d10', corner: 'top-right' },
-  yellow: { name: 'Yellow', color: '#f4df3d', pawn: '#d9b814', dark: '#a88d0a', corner: 'bottom-right' },
-  blue: { name: 'Blue', color: '#2965a8', pawn: '#1d4d85', dark: '#163c69', corner: 'bottom-left' },
+  red: { name: 'Red', color: '#f01e1e', pawn: '#d91414', dark: '#a30d0d', corner: 'top-left' },
+  green: { name: 'Green', color: '#19ab28', pawn: '#148f20', dark: '#0e6917', corner: 'top-right' },
+  yellow: { name: 'Yellow', color: '#f7c911', pawn: '#e3b00b', dark: '#ab8004', corner: 'bottom-right' },
+  blue: { name: 'Blue', color: '#1b7ef2', pawn: '#1466cc', dark: '#0d4a99', corner: 'bottom-left' },
 };
 
 export const SEAT_TYPES = { HUMAN: 'human', BOT: 'bot', OFF: 'off' };

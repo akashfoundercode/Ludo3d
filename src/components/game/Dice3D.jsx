@@ -1,10 +1,8 @@
-// The 3D dice. One canvas is shared and placed over the current player's dice box.
 import { memo, useLayoutEffect, useMemo, useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { RoundedBox } from '@react-three/drei';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Environment, Lightformer, RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
-import { useGameStore } from '../../store/gameStore.js';
-import { PHASE, ROLL_MS } from '../../game/constants.js';
+import { ROLL_MS } from '../../game/constants.js';
 
 // Pip positions on a 3 x 3 grid for each value.
 export const PIPS = {
@@ -17,119 +15,117 @@ export const PIPS = {
 };
 
 const H = Math.PI / 2;
-// Where each face sits on the cube (opposite faces add up to 7).
 const FACES = { 1: [0, 0, 0], 6: [0, Math.PI, 0], 2: [-H, 0, 0], 5: [H, 0, 0], 3: [0, H, 0], 4: [0, -H, 0] };
-// Rotation that turns a face towards the camera.
 const SHOW = { 1: [0, 0, 0], 6: [0, Math.PI, 0], 2: [H, 0, 0], 5: [-H, 0, 0], 3: [0, -H, 0], 4: [0, H, 0] };
 
 const restQuaternion = (value) =>
-  new THREE.Quaternion().setFromEuler(new THREE.Euler(...SHOW[value]));
+  new THREE.Quaternion().setFromEuler(new THREE.Euler(...(SHOW[value] || SHOW[1])));
 
-function createFaceTexture(face) {
-  const size = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
+const pipGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.04, 24);
+const onePipGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.045, 28);
+const darkPipMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.28, metalness: 0.15 });
+const redPipMat = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.22, metalness: 0.12 });
 
-  // Rounded glossy die face matching FlatDice
-  const pad = 10;
-  const r = 44;
-  const w = size - pad * 2;
-
-  ctx.clearRect(0, 0, size, size);
-  ctx.beginPath();
-  ctx.roundRect(pad, pad, w, w, r);
-
-  const grad = ctx.createLinearGradient(0, pad, 0, size - pad);
-  grad.addColorStop(0, '#ffffff');
-  grad.addColorStop(0.45, '#dcdcdc');
-  grad.addColorStop(1, '#9e9e9e');
-  ctx.fillStyle = grad;
-  ctx.fill();
-
-  ctx.lineWidth = 8;
-  ctx.strokeStyle = '#3b3b3b';
-  ctx.stroke();
-
-  ctx.fillStyle = '#111111';
-  for (const [x, y] of PIPS[face]) {
-    ctx.beginPath();
-    ctx.arc(size / 2 + x * 62, size / 2 - y * 62, 23, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
-
-function Cube() {
+function Cube({ value, rolling }) {
   const ref = useRef();
   const roll = useRef(null);
-  const phase = useGameStore((s) => s.phase);
-  const value = useGameStore((s) => s.lastRolls[s.current]);
 
-  const textures = useMemo(() => {
-    const map = {};
-    for (const face of Object.keys(FACES)) map[face] = createFaceTexture(face);
-    return map;
-  }, []);
+  const facePips = useMemo(
+    () =>
+      Object.entries(FACES).map(([face, rotation]) => ({
+        face: Number(face),
+        rotation,
+        coords: PIPS[face],
+      })),
+    [],
+  );
 
   useLayoutEffect(() => {
-    if (phase !== PHASE.ROLLING) return;
-    const axis = new THREE.Vector3(Math.random() + 0.4, Math.random() + 0.4, Math.random() - 0.5).normalize();
+    if (!rolling) {
+      roll.current = null;
+      return;
+    }
+    const axis = new THREE.Vector3(Math.random() + 0.55, Math.random() + 0.55, (Math.random() - 0.5) * 0.9).normalize();
     roll.current = { start: performance.now(), axis };
-  }, [phase]);
+  }, [rolling]);
 
   useFrame(() => {
     const cube = ref.current;
+    if (!cube) return;
     const target = restQuaternion(value);
     const current = roll.current;
-    const t = current ? (performance.now() - current.start) / (ROLL_MS - 80) : 1;
+    const t = current ? (performance.now() - current.start) / (ROLL_MS - 60) : 1;
+
     if (t < 1) {
-      // Spin that unwinds smoothly into the final face.
-      const remaining = (1 - t) * (1 - t) * Math.PI * 8;
+      const ease = 1 - Math.pow(1 - t, 2.2);
+      const remaining = (1 - ease) * Math.PI * 6;
       cube.quaternion.setFromAxisAngle(current.axis, remaining).multiply(target);
-      cube.position.y = Math.abs(Math.sin(t * Math.PI * 3)) * (1 - t) * 0.45;
-      cube.scale.setScalar(1 - Math.sin(t * Math.PI) * 0.18);
     } else {
       cube.quaternion.copy(target);
-      cube.position.y = 0;
-      cube.scale.setScalar(1);
     }
+    cube.position.set(0, 0, 0);
+    cube.scale.setScalar(1);
   });
 
   return (
     <group ref={ref}>
-      <RoundedBox args={[1.92, 1.92, 1.92]} radius={0.14} smoothness={4}>
-        <meshStandardMaterial color="#b5b5b5" roughness={0.35} />
+      <RoundedBox args={[1.9, 1.9, 1.9]} radius={0.28} smoothness={6}>
+        <meshPhysicalMaterial
+          color="#faf3e0"
+          roughness={0.18}
+          metalness={0.05}
+          clearcoat={1}
+          clearcoatRoughness={0.08}
+        />
       </RoundedBox>
-      {Object.entries(FACES).map(([face, rotation]) => (
+
+      {facePips.map(({ face, rotation, coords }) => (
         <group key={face} rotation={rotation}>
-          <mesh position={[0, 0, 0.965]}>
-            <planeGeometry args={[1.82, 1.82]} />
-            <meshBasicMaterial map={textures[face]} transparent toneMapped={false} />
-          </mesh>
+          {coords.map(([px, py], i) => (
+            <mesh
+              key={i}
+              geometry={face === 1 ? onePipGeo : pipGeo}
+              material={face === 1 ? redPipMat : darkPipMat}
+              position={[px * 0.46, py * 0.46, 0.945]}
+              rotation={[Math.PI / 2, 0, 0]}
+            />
+          ))}
         </group>
       ))}
     </group>
   );
 }
 
-function Dice3D() {
+function CameraSync({ z }) {
+  const { camera } = useThree();
+  useLayoutEffect(() => {
+    camera.position.set(0, 0, z);
+    camera.updateProjectionMatrix();
+  }, [camera, z]);
+  return null;
+}
+
+function Dice3D({ value = 1, rolling = false }) {
   return (
-    <Canvas
-      dpr={[1, 2]}
-      gl={{ alpha: true, antialias: true }}
-      camera={{ fov: 30, position: [0, 0, 4.9] }}
-      style={{ pointerEvents: 'none' }}
-    >
-      <ambientLight intensity={1.3} />
-      <directionalLight position={[-3, 5, 6]} intensity={1.6} />
-      <Cube />
-    </Canvas>
+    <div className="pointer-events-none h-full w-full">
+      <Canvas
+        dpr={[1, 2]}
+        resize={{ scroll: false, offsetSize: true }}
+        gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
+        camera={{ fov: 26, position: [0, 0, 6.2] }}
+        style={{ pointerEvents: 'none', width: '100%', height: '100%', display: 'block' }}
+      >
+        <CameraSync z={6.2} />
+        <ambientLight intensity={0.75} />
+        <directionalLight position={[-4, 6, 7]} intensity={1.45} />
+        <directionalLight position={[4, -4, 4]} intensity={0.45} color="#fde68a" />
+        <Environment resolution={64} frames={1} environmentIntensity={0.35}>
+          <Lightformer position={[-4, 4, 4]} scale={[6, 6, 1]} intensity={2.2} />
+          <Lightformer position={[4, -3, 3]} scale={[5, 5, 1]} intensity={1.2} color="#fef08a" />
+        </Environment>
+        <Cube value={value} rolling={rolling} />
+      </Canvas>
+    </div>
   );
 }
 

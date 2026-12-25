@@ -1,14 +1,14 @@
 import { preloadSounds, SOUND_COUNT } from './sounds.js';
 
-import bgImg from '../assets/images/bg.png';
-import ludoLogo from '../assets/images/Glossy 3D Ludo Board Game Logo.png';
-import onlineBtnImg from '../assets/images/Glossy Online Multiplayer Button.png';
-import passBtnImg from '../assets/images/Person to Person Versus Banner.png';
-import computerBtnImg from '../assets/images/VS Computer Game Banner (1).png';
-import pedestalImg from '../assets/images/Glossy Blue Gold Game Button Pedestal.png';
-import playerBadgeImg from '../assets/images/player.png';
-import walletBadgeImg from '../assets/images/Glossy Gold Coin Wallet UI Badge.png';
-import settingsBtnImg from '../assets/images/Glossy Blue Settings Gear Button.png';
+import bgImg from '../assets/images/bg.webp';
+import ludoLogo from '../assets/images/Glossy 3D Ludo Board Game Logo.webp';
+import onlineBtnImg from '../assets/images/Glossy Online Multiplayer Button.webp';
+import passBtnImg from '../assets/images/Person to Person Versus Banner.webp';
+import computerBtnImg from '../assets/images/VS Computer Game Banner (1).webp';
+import pedestalImg from '../assets/images/Glossy Blue Gold Game Button Pedestal.webp';
+import playerBadgeImg from '../assets/images/player.webp';
+import walletBadgeImg from '../assets/images/Glossy Gold Coin Wallet UI Badge.webp';
+import settingsBtnImg from '../assets/images/Glossy Blue Settings Gear Button.webp';
 
 const IMAGE_URLS = [
   bgImg,

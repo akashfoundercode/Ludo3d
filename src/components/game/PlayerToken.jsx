@@ -1,339 +1,193 @@
-// One player token. Draws a glossy Ludo King-style pin and animates hops, captures, and selection.
-import { memo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
-import * as THREE from 'three';
-import { BOARD_ANGLE, CAPTURE_MS, HOP_MS, PLAYERS } from '../../game/constants.js';
-import { useGameStore } from '../../store/gameStore.js';
-import { SURFACE_Y } from '../../utils/coordinates.js';
+import { memo, useEffect, useId, useRef, useState } from 'react';
+import { HOP_MS } from '../../game/constants.js';
 
-function createPinTexture(color, dark) {
-  const w = 256;
-  const h = 310;
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
+const TOKEN_COLORS = {
+  red: { light: '#ff8a8a', main: '#ee1c25', dark: '#8d0209' },
+  green: { light: '#8af07a', main: '#1fa31d', dark: '#06540b' },
+  blue: { light: '#8fd3ff', main: '#0a7df0', dark: '#03408f' },
+  yellow: { light: '#fff3a0', main: '#ffc400', dark: '#b37400' },
+};
 
-  // Subtle drop shadow at pin tip base
-  ctx.save();
-  ctx.beginPath();
-  ctx.ellipse(128, 272, 46, 18, 0, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-  ctx.fill();
-  ctx.restore();
-
-  // Dark metallic base ring around the tip
-  ctx.beginPath();
-  ctx.ellipse(128, 266, 36, 14, 0, 0, Math.PI * 2);
-  ctx.strokeStyle = '#1e293b';
-  ctx.lineWidth = 8;
-  ctx.stroke();
-
-  // Teardrop / map-pin body with glossy white gradient
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(128, 272);
-  ctx.bezierCurveTo(66, 198, 36, 156, 36, 108);
-  ctx.arc(128, 108, 92, Math.PI, 0, false);
-  ctx.bezierCurveTo(220, 156, 190, 198, 128, 272);
-  ctx.closePath();
-
-  const bodyGrad = ctx.createLinearGradient(40, 20, 210, 260);
-  bodyGrad.addColorStop(0, '#ffffff');
-  bodyGrad.addColorStop(0.55, '#eef2f7');
-  bodyGrad.addColorStop(1, '#cbd5e1');
-  ctx.fillStyle = bodyGrad;
-  ctx.shadowColor = 'rgba(0,0,0,0.45)';
-  ctx.shadowBlur = 12;
-  ctx.shadowOffsetY = 5;
-  ctx.fill();
-  ctx.restore();
-
-  // Crisp outer stroke on pin body
-  ctx.beginPath();
-  ctx.moveTo(128, 272);
-  ctx.bezierCurveTo(66, 198, 36, 156, 36, 108);
-  ctx.arc(128, 108, 92, Math.PI, 0, false);
-  ctx.bezierCurveTo(220, 156, 190, 198, 128, 272);
-  ctx.closePath();
-  ctx.lineWidth = 7;
-  ctx.strokeStyle = '#334155';
-  ctx.stroke();
-
-  // Inner dark bezel around the colored jewel
-  ctx.beginPath();
-  ctx.arc(128, 108, 60, 0, Math.PI * 2);
-  ctx.fillStyle = dark;
-  ctx.fill();
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = '#1e293b';
-  ctx.stroke();
-
-  // Vivid glossy colored center jewel
-  const jewelGrad = ctx.createRadialGradient(110, 86, 6, 128, 108, 56);
-  jewelGrad.addColorStop(0, '#ffffff88');
-  jewelGrad.addColorStop(0.28, color);
-  jewelGrad.addColorStop(1, dark);
-  ctx.beginPath();
-  ctx.arc(128, 108, 54, 0, Math.PI * 2);
-  ctx.fillStyle = jewelGrad;
-  ctx.fill();
-
-  // Top-left glossy specular highlight
-  ctx.beginPath();
-  ctx.ellipse(106, 84, 20, 11, -Math.PI / 5, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-  ctx.fill();
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
+function rotatePoint([x, z], angle) {
+  if (!angle) return [x, z];
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  return [x * c + z * s, -x * s + z * c];
 }
 
-function createSelectionRingTexture() {
-  const size = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  const cx = size / 2;
-  const cy = size / 2;
-  const r = 104;
-
-  // Alternating black & white poker-chip dashed ring
-  const segments = 12;
-  for (let i = 0; i < segments; i += 1) {
-    const a0 = (i * Math.PI * 2) / segments;
-    const a1 = ((i + 1) * Math.PI * 2) / segments;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, a0, a1);
-    ctx.lineWidth = 22;
-    ctx.strokeStyle = i % 2 === 0 ? '#111827' : '#ffffff';
-    ctx.stroke();
-  }
-
-  ctx.beginPath();
-  ctx.arc(cx, cy, r + 11, 0, Math.PI * 2);
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = '#7f1d1d';
-  ctx.stroke();
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
-
-function createTrailTexture() {
-  const size = 128;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 60);
-  grad.addColorStop(0, 'rgba(224, 242, 254, 0.95)');
-  grad.addColorStop(0.35, 'rgba(56, 189, 248, 0.7)');
-  grad.addColorStop(0.75, 'rgba(56, 189, 248, 0.22)');
-  grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, size, size);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-const TRAIL_OFFSETS = [0.14, 0.28, 0.42, 0.56];
-const trailGeometry = new THREE.PlaneGeometry(0.75, 0.75);
-const trailTexture = createTrailTexture();
-const trailMaterials = TRAIL_OFFSETS.map((_, idx) => new THREE.MeshBasicMaterial({
-  map: trailTexture,
-  transparent: true,
-  opacity: 0.75 - idx * 0.16,
-  depthWrite: false,
-  toneMapped: false,
-}));
-
-function sampleHopPoint(points, endX, endZ, steps, t) {
-  const clamped = Math.max(0, Math.min(steps - 0.0001, t));
-  const i = Math.floor(clamped);
-  const f = clamped - i;
-  const a = points[i];
-  const b = i === steps - 1 ? [endX, endZ] : points[i + 1];
-  return [
-    a[0] + (b[0] - a[0]) * f,
-    SURFACE_Y + 0.16 + Math.sin(Math.PI * f) * 0.55,
-    a[1] + (b[1] - a[1]) * f,
-  ];
-}
-
-const pinMaterials = Object.fromEntries(
-  Object.entries(PLAYERS).map(([id, p]) => [
-    id,
-    new THREE.MeshBasicMaterial({
-      map: createPinTexture(p.color, p.dark),
-      transparent: true,
-      depthWrite: false,
-      toneMapped: false,
-    }),
-  ]),
-);
-
-const ringMaterial = new THREE.MeshBasicMaterial({
-  map: createSelectionRingTexture(),
-  transparent: true,
-  depthWrite: false,
-  toneMapped: false,
-});
-
-const pinGeometry = new THREE.PlaneGeometry(1.0, 1.21);
-const ringGeometry = new THREE.PlaneGeometry(1.18, 1.18);
-const hitGeometry = new THREE.CylinderGeometry(0.58, 0.58, 1.3, 12);
-const hitMaterial = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
-
-function PlayerToken({ id, player, x, z, scale, anim, movable, celebrating, onSelect }) {
-  const bottomPlayer = useGameStore((s) => s.bottomPlayer);
-  const angle = BOARD_ANGLE[bottomPlayer] ?? 0;
-  const root = useRef();
-  const pawn = useRef();
-  const ring = useRef();
-  const trails = useRef([]);
-  const run = useRef(null);
-  const seen = useRef(anim?.id ?? null);
-  const initial = useRef([x, SURFACE_Y, z]);
-
-  useFrame(({ clock }, delta) => {
-    const node = root.current;
-
-    if (anim && seen.current !== anim.id) {
-      seen.current = anim.id;
-      const hit = anim.captured.find((c) => c.id === id);
-      if (anim.tokenId === id) {
-        const points = [[node.position.x, node.position.z], ...anim.cells.slice(1)];
-        run.current = { type: 'hop', start: performance.now(), points };
-      } else if (hit) {
-        const points = [[node.position.x, node.position.z], ...hit.cells.slice(1)];
-        run.current = { type: 'reverse', start: performance.now() + hit.delay, duration: hit.duration, points };
-      }
-    }
-
-    let y = SURFACE_Y;
-    const active = run.current;
-    if (active?.type === 'hop') {
-      const steps = active.points.length - 1;
-      const t = (performance.now() - active.start) / HOP_MS;
-      if (t >= steps) {
-        run.current = null;
-        pawn.current.scale.setScalar(1);
-      } else {
-        const i = Math.floor(t);
-        const f = t - i;
-        const a = active.points[i];
-        const b = i === steps - 1 ? [x, z] : active.points[i + 1];
-        node.position.x = a[0] + (b[0] - a[0]) * f;
-        node.position.z = a[1] + (b[1] - a[1]) * f;
-        const arc = Math.sin(Math.PI * f);
-        y += arc * 0.75;
-        pawn.current.scale.setScalar(1 + arc * 0.24);
-        TRAIL_OFFSETS.forEach((offset, k) => {
-          const m = trails.current[k];
-          if (!m) return;
-          const tp = t - offset;
-          if (tp > 0 && tp < steps) {
-            const [px, py, pz] = sampleHopPoint(active.points, x, z, steps, tp);
-            m.visible = true;
-            m.position.set(px - node.position.x, py - y, pz - node.position.z);
-            m.scale.setScalar(1 - k * 0.18);
-          } else {
-            m.visible = false;
-          }
-        });
-      }
-    } else if (active?.type === 'reverse') {
-      const f = (performance.now() - active.start) / active.duration;
-      if (f >= 1) {
-        run.current = null;
-        pawn.current.rotation.set(0, 0, 0);
-        pawn.current.scale.setScalar(1);
-      } else if (f > 0) {
-        const steps = active.points.length - 1;
-        const stepProgress = f * steps;
-        const i = Math.min(steps - 1, Math.floor(stepProgress));
-        const localF = stepProgress - i;
-        const a = active.points[i];
-        const b = i === steps - 1 ? [x, z] : active.points[i + 1];
-        node.position.x = a[0] + (b[0] - a[0]) * localF;
-        node.position.z = a[1] + (b[1] - a[1]) * localF;
-        y += Math.sin(Math.PI * localF) * 0.25;
-      }
-    }
-
-    if (!run.current) {
-      node.position.x = THREE.MathUtils.damp(node.position.x, x, 14, delta);
-      node.position.z = THREE.MathUtils.damp(node.position.z, z, 14, delta);
-      const pop = movable ? 1 + Math.abs(Math.sin(clock.elapsedTime * 4.5)) * 0.1 : 1;
-      pawn.current.scale.setScalar(pop);
-      if (movable) y += Math.abs(Math.sin(clock.elapsedTime * 4.5)) * 0.16;
-      if (celebrating) y += Math.abs(Math.sin(clock.elapsedTime * 6 + x * 3 + z)) * 0.8;
-    }
-
-    if (run.current?.type !== 'hop') {
-      for (const m of trails.current) if (m) m.visible = false;
-    }
-
-    node.position.y = y;
-    node.scale.setScalar(THREE.MathUtils.damp(node.scale.x, scale, 10, delta));
-    if (ring.current) {
-      ring.current.position.y = SURFACE_Y + 0.14 - y;
-      ring.current.rotation.z = -clock.elapsedTime * 2.2;
-      ring.current.scale.setScalar(1 + Math.sin(clock.elapsedTime * 5) * 0.06);
-    }
-  });
-
-  const select = (event) => {
-    if (!movable) return;
-    event.stopPropagation();
-    onSelect(id);
-  };
+// Glossy 3D pin token. Its tip, the centre of the base disc, is at (36, 80) in the 72 x 100 box.
+export function PawnSvg({ player = 'blue', movable = false, className = 'h-[100px] w-[72px]' }) {
+  const { light, main, dark } = TOKEN_COLORS[player];
+  const id = useId().replace(/:/g, '');
+  const jewel = `jewel${id}`;
+  const shell = `shell${id}`;
 
   return (
-    <group ref={root} position={initial.current}>
-      {TRAIL_OFFSETS.map((_, k) => (
-        <mesh
-          key={k}
-          ref={(el) => { trails.current[k] = el; }}
-          geometry={trailGeometry}
-          material={trailMaterials[k]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          visible={false}
-          renderOrder={3}
-        />
-      ))}
-      <group ref={pawn}>
-        <group rotation={[0, -angle, 0]}>
-          <mesh
-            geometry={pinGeometry}
-            material={pinMaterials[player]}
-            position={[0, 0.28, -0.22]}
-            rotation={[-Math.PI / 2, 0, 0]}
-            renderOrder={4}
-          />
-        </group>
-      </group>
+    <svg viewBox="0 0 72 100" className={`overflow-visible ${className}`} aria-hidden="true">
+      <defs>
+        <radialGradient id={jewel} cx="36%" cy="30%" r="75%">
+          <stop offset="0" stopColor={light} />
+          <stop offset="0.45" stopColor={main} />
+          <stop offset="1" stopColor={dark} />
+        </radialGradient>
+        <radialGradient id={shell} cx="34%" cy="24%" r="85%">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="0.6" stopColor="#eef0f8" />
+          <stop offset="1" stopColor="#9aa3bd" />
+        </radialGradient>
+      </defs>
+
+      {/* Base disc under the pin */}
+      <ellipse cx="38" cy="85" rx="35" ry="17" fill="#000" opacity="0.26" />
+      <ellipse cx="36" cy="82" rx="33" ry="17" fill={dark} />
+      <ellipse cx="36" cy="79" rx="33" ry="17" fill={main} stroke={dark} strokeWidth="2" />
+      <ellipse cx="36" cy="79" rx="22" ry="11" fill="#a3101c" />
+      <ellipse cx="36" cy="79" rx="14" ry="7" fill={dark} />
       {movable && (
-        <>
-          <mesh
-            ref={ring}
-            geometry={ringGeometry}
-            material={ringMaterial}
-            position={[0, 0.14, 0.04]}
-            rotation={[-Math.PI / 2, 0, 0]}
-            renderOrder={3}
-          />
-          <mesh geometry={hitGeometry} material={hitMaterial} position={[0, 0.55, 0]} onPointerDown={select} />
-        </>
+        <g transform="translate(36, 80) scale(1, 0.54)">
+          {/* High-contrast dark backing ring so it stays visible on white & colored cells */}
+          <circle cx="0" cy="0" r="37" fill="none" stroke="#111827" strokeWidth="10" opacity="0.85" />
+          {/* Rotating bright gold + cyan dashed ring locked to the token's base center */}
+          <g className="animate-spin" style={{ transformOrigin: '0px 0px', animationDuration: '1.5s' }}>
+            <circle
+              cx="0"
+              cy="0"
+              r="37"
+              fill="none"
+              stroke="#FFD700"
+              strokeWidth="6.5"
+              strokeDasharray="18 16"
+              strokeLinecap="round"
+            />
+            <circle
+              cx="0"
+              cy="0"
+              r="37"
+              fill="none"
+              stroke="#00E5FF"
+              strokeWidth="6.5"
+              strokeDasharray="8 26"
+              strokeDashoffset="17"
+              strokeLinecap="round"
+            />
+          </g>
+        </g>
       )}
-    </group>
+
+      {/* White pin with a coloured jewel */}
+      <path d="M36,81 C25,66 8,50 8,30 A28,28 0 1,1 64,30 C64,50 47,66 36,81 Z" fill={`url(#${shell})`} stroke="#4a5370" strokeWidth="2.5" strokeLinejoin="round" />
+      <circle cx="36" cy="30" r="19" fill="#c3c9dc" />
+      <circle cx="36" cy="31" r="17.5" fill={`url(#${jewel})`} stroke={dark} strokeWidth="1.5" />
+      <ellipse cx="29" cy="23" rx="7" ry="4" transform="rotate(-35 29 23)" fill="#fff" opacity="0.8" />
+      <path d="M15,26 C17,14 25,8 33,7" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function PlayerToken({ id, player, x, z, scale = 1, anim, angle, toPx, movable, celebrating, onSelect }) {
+
+  const [pos, setPos] = useState(() => ({ x, z, hopY: 0 }));
+  const posRef = useRef(pos);
+  posRef.current = pos;
+
+  useEffect(() => {
+    if (!anim) {
+      setPos({ x, z, hopY: 0 });
+      return undefined;
+    }
+
+    const isMover = anim.tokenId === id && anim.cells?.length > 1;
+    const capturedHit = anim.captured?.find((c) => c.id === id);
+
+    if (!isMover && !capturedHit) {
+      setPos({ x, z, hopY: 0 });
+      return undefined;
+    }
+
+    const start = performance.now();
+    let rafId = 0;
+
+    const tick = (now) => {
+      // The first frame's timestamp can be slightly earlier than `start`.
+      const elapsed = Math.max(0, now - start);
+
+      if (isMover) {
+        const steps = anim.cells.length - 1;
+        const totalMs = steps * HOP_MS;
+        if (elapsed >= totalMs) {
+          setPos({ x, z, hopY: 0 });
+          return;
+        }
+        const t = elapsed / HOP_MS;
+        const i = Math.min(steps - 1, Math.floor(t));
+        const f = t - i;
+        const [ax, az] = rotatePoint(anim.cells[i], angle);
+        const [bx, bz] = i === steps - 1 ? [x, z] : rotatePoint(anim.cells[i + 1], angle);
+        setPos({
+          x: ax + (bx - ax) * f,
+          z: az + (bz - az) * f,
+          hopY: Math.sin(Math.PI * f) * 24,
+        });
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+
+      if (capturedHit) {
+        const afterDelay = elapsed - (capturedHit.delay ?? 0);
+        if (afterDelay < 0) {
+          rafId = requestAnimationFrame(tick);
+          return;
+        }
+        const steps = Math.max(1, capturedHit.cells.length - 1);
+        const totalMs = Math.max(1, capturedHit.duration);
+        if (afterDelay >= totalMs) {
+          setPos({ x, z, hopY: 0 });
+          return;
+        }
+        const t = (afterDelay / totalMs) * steps;
+        const i = Math.min(steps - 1, Math.floor(t));
+        const f = t - i;
+        const [ax, az] = rotatePoint(capturedHit.cells[i], angle);
+        const [bx, bz] = i === steps - 1 ? [x, z] : rotatePoint(capturedHit.cells[i + 1], angle);
+        setPos({
+          x: ax + (bx - ax) * f,
+          z: az + (bz - az) * f,
+          hopY: Math.sin(Math.PI * f) * 14,
+        });
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [anim, angle, id, x, z]);
+
+  const [leftPx, baseY] = toPx(pos.x, pos.z);
+  const topPx = baseY - pos.hopY;
+  const pawnScale = Math.max(0.55, Math.min(1.06, scale * 0.72));
+
+  return (
+    <button
+      type="button"
+      onClick={() => movable && onSelect?.(id)}
+      disabled={!movable}
+      aria-label={`${player} token`}
+      style={{
+        left: `${leftPx}px`,
+        top: `${topPx}px`,
+        // (36, 80) of the 72 x 100 pawn is pinned to the square.
+        transformOrigin: '50% 80%',
+        transform: `translate(-50%, -80%) scale(${pawnScale})`,
+        zIndex: pos.hopY > 1 ? 90 : movable ? 80 : Math.round(30 + pos.z + 8),
+      }}
+      className={`absolute h-[100px] w-[72px] focus:outline-none ${
+        movable ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
+      } ${celebrating ? 'animate-pulse' : ''}`}
+    >
+      <span className="block">
+        <PawnSvg player={player} movable={movable} />
+      </span>
+    </button>
   );
 }
 
