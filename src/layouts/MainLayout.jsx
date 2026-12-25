@@ -82,7 +82,7 @@ export default function MainLayout({
   const scale = useStageScale();
 
   return (
-    <main className="relative flex h-[100dvh] w-full items-center justify-center overflow-hidden bg-[#061a68]">
+    <main className="fixed inset-0 flex w-full items-center justify-center overflow-hidden bg-[#061a68]">
       <BackgroundArt />
       <div
         ref={screenRef}
