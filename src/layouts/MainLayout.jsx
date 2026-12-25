@@ -82,7 +82,8 @@ export default function MainLayout({
   const scale = useStageScale();
 
   return (
-    <main className="relative flex h-[100dvh] w-full items-center justify-center overflow-hidden bg-[#00113D]">
+    <main className="relative flex h-[100dvh] w-full items-center justify-center overflow-hidden bg-[#061a68]">
+      <BackgroundArt />
       <div
         ref={screenRef}
         style={{
@@ -91,9 +92,8 @@ export default function MainLayout({
           transform: `scale(${scale})`,
           transformOrigin: 'center center',
         }}
-        className="relative shrink-0 overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.85)]"
+        className="relative z-10 shrink-0"
       >
-        <BackgroundArt />
         {children}
 
         <AnimatePresence>
